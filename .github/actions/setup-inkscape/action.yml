@@ -1,0 +1,18 @@
+name: Set up Inkscape
+description: >
+  Install the Inkscape of Ubuntu, the Python packages that its export
+  extensions import, and Pillow, which jpg, tiff, webp and the tests need; fail
+  when Inkscape is not of a supported series (see .github/check_inkscape.sh).
+
+runs:
+  using: composite
+  steps:
+    - name: Install Inkscape and Pillow
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends \
+          inkscape python3-cssselect python3-lxml python3-numpy python3-pil python3-scour
+    - name: Check that Inkscape is of a supported series
+      shell: bash
+      run: '"$GITHUB_ACTION_PATH/../../check_inkscape.sh"'

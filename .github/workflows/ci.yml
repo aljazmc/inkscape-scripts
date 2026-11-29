@@ -4,6 +4,10 @@ run-name: CI quickie by @${{ github.actor }}
 on:
   push:
   pull_request:
+  schedule:
+    # every week too, as ubuntu-latest and its Inkscape change without a push
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -11,8 +15,9 @@ permissions:
 jobs:
   lint-shellcheck:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
           show-progress: false
@@ -20,27 +25,77 @@ jobs:
       # and with aljazmc/actions-debian for self-hosted
       # testing with act
       - run: shellcheck --version
-      - run: shellcheck project.sh tests/sh/test_project.sh
+      - run: shellcheck project.sh tests/sh/*.sh .github/*.sh
 
   lint-ruff:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
           show-progress: false
-      - uses: astral-sh/ruff-action@v3
+      - uses: astral-sh/ruff-action@4919ec5cf1f49eff0871dbcea0da843445b837e6 # v3.6.1
         with:
           version: 0.17.6
           args: check --output-format=github
 
   test-bash:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
           show-progress: false
       - run: |
-          for test in tests/sh/test_project.sh; do bash "$test"; done
+          status=0
+          for test in tests/sh/test_*.sh; do bash "$test" || status=1; done
+          exit "$status"
 
+  test-python:
+    # checks, renders and exports every project with the Inkscape of the runner
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          show-progress: false
+      - uses: ./.github/actions/setup-inkscape
+      - run: python3 -m unittest discover tests/py
+
+  build:
+    # builds every format of every project as a reader would
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          show-progress: false
+      - uses: ./.github/actions/setup-inkscape
+      - run: ./project.sh all all
+      - name: Check that no output is missing or empty
+        run: |
+          # project.sh skips what exists, so a second run must build nothing
+          ./project.sh all all | tee outputs.log
+          if grep -v -e '^Skipping ' -e ' found at: ' outputs.log; then exit 1; fi
+          [ -z "$(find build svg -type f -empty | tee /dev/stderr)" ]
+          echo "Built $(grep -c '^Skipping ' outputs.log) outputs" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  test-readme:
+    # runs the commands of README.md as a reader would
+    # (see tests/py/readme_commands.py)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # the quick start clones this checkout, history and all
+          fetch-depth: 0
+          show-progress: false
+      - uses: ./.github/actions/setup-inkscape
+      # shellcheck comes with the runner; ruff in the version of lint-ruff
+      - run: pipx install ruff==0.17.6
+      - run: python3 tests/py/readme_commands.py

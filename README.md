@@ -48,11 +48,12 @@ The PDF is written to `build/cyberpunk-butterfly00.pdf`.
 
 | Requirement | Notes |
 | --- | --- |
-| Inkscape 1.x | `inkscape` on the `PATH` |
+| Inkscape 1.x | `inkscape` on the `PATH`, tested with 1.4; its exporters need NumPy, lxml, cssselect and Scour, which Debian and Ubuntu recommend with it |
 | Python 3 | with [Pillow](https://python-pillow.org/) for the `jpg`, `tiff` and `webp` outputs |
 
 ## Usage
 
+<!-- readme: skip -->
 ```sh
 ./project.sh <project> <format>        # build one format
 ./project.sh <project> all             # build every format
@@ -205,12 +206,17 @@ Lint the code with [ShellCheck](https://www.shellcheck.net/) and
 [Ruff](https://docs.astral.sh/ruff/):
 
 ```sh
-shellcheck project.sh tests/sh/*.sh
+shellcheck project.sh tests/sh/*.sh .github/*.sh
 ruff check .
 ```
 
-GitHub Actions runs both on every push and pull request, see
-[.github/workflows/lint.yml](.github/workflows/lint.yml).
+GitHub Actions runs the linters, the tests and a build of every format on every
+push and pull request, and once a week, see
+[.github/workflows/ci.yml](.github/workflows/ci.yml). Its `test-readme` job runs
+the commands of this README with `tests/py/readme_commands.py`: every `sh` block
+must succeed, except one after `<!-- readme: skip -->`. The jobs install the
+Inkscape of Ubuntu and check that it is a 1.4 release (see
+`.github/check_inkscape.sh`). Dependabot proposes updates of the actions every month.
 
 ## License
 

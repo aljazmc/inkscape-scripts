@@ -1,0 +1,18 @@
+# Monthly pull requests that update the actions of the workflows and of
+# .github/actions/. They are pinned by commit, with the version in a comment
+# that Dependabot updates too. Ruff is pinned in ci.yml, which Dependabot
+# doesn't read: raise it by hand, in both places.
+
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories:
+      - "/"
+      - "/.github/actions/*"
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ["*"]
