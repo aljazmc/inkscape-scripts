@@ -12,6 +12,10 @@ on:
 permissions:
   contents: read
 
+
+# On GitHub every job runs on ubuntu-latest. act, on localhost, runs the jobs that
+# need Inkscape in aljazmc/inkscape-alpine or -debian and the others in
+# aljazmc/actions-alpine or -debian (see .actrc and .github/act.sh).
 jobs:
   lint-shellcheck:
     runs-on: ubuntu-latest
@@ -22,8 +26,8 @@ jobs:
           fetch-depth: 1
           show-progress: false
       # shellcheck comes with the ubuntu-latest runner
-      # and with aljazmc/actions-debian for self-hosted
-      # testing with act
+      # and with aljazmc/actions-alpine and -debian for
+      # self-hosted testing with act
       - run: shellcheck --version
       - run: shellcheck project.sh tests/sh/*.sh .github/*.sh
 
@@ -55,7 +59,7 @@ jobs:
 
   test-python:
     # checks, renders and exports every project with the Inkscape of the runner
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.actor == 'nektos/act' && 'inkscape' || 'ubuntu-latest' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -67,7 +71,7 @@ jobs:
 
   build:
     # builds every format of every project as a reader would
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.actor == 'nektos/act' && 'inkscape' || 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -87,7 +91,7 @@ jobs:
   test-readme:
     # runs the commands of README.md as a reader would
     # (see tests/py/readme_commands.py)
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.actor == 'nektos/act' && 'inkscape' || 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -97,5 +101,11 @@ jobs:
           show-progress: false
       - uses: ./.github/actions/setup-inkscape
       # shellcheck comes with the runner; ruff in the version of lint-ruff
-      - run: pipx install ruff==0.17.6
+      - if: ${{ !env.ACT }}
+        run: pipx install ruff==0.17.6
+      # the images of act have ruff, but no git
+      - if: ${{ env.ACT }}
+        run: |
+          if command -v apk; then doas apk add --no-cache git; exit; fi
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends git
       - run: python3 tests/py/readme_commands.py

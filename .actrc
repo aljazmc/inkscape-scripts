@@ -1,0 +1,3 @@
+-P ubuntu-latest=aljazmc/actions-alpine:latest
+-P inkscape=aljazmc/inkscape-alpine:latest
+-W .github/workflows/ci.yml
