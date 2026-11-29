@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/aljazmc/inkscape-scripts/actions/workflows/ci.yml/badge.svg)](https://github.com/aljazmc/inkscape-scripts/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Inkscape 1.x](https://img.shields.io/badge/Inkscape-1.x-000000?logo=inkscape&logoColor=white)](https://inkscape.org/)
+[![Inkscape 1.4](https://img.shields.io/badge/Inkscape-1.4-000000?logo=inkscape&logoColor=white)](https://inkscape.org/)
 [![Python 3](https://img.shields.io/badge/Python-3-3776ab?logo=python&logoColor=white)](https://www.python.org/)
 [![SVG](https://img.shields.io/badge/SVG-ElementTree-ffb13b?logo=svg&logoColor=white)](https://docs.python.org/3/library/xml.etree.elementtree.html)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
@@ -14,6 +14,22 @@ standard library, and a shell script exports them with Inkscape to PNG,
 PDF, EPS, plain SVG, CAD, office, LaTeX and more, 24 formats in all.
 
 ![cyberpunk-butterfly00: a neon butterfly over a synthwave grid and a striped sun](gallery/cyberpunk-butterfly00.svg)
+
+## Gallery
+
+The same drawing for CAD and for a pen plotter, and its siblings:
+
+| CAD outlines, `dxf` | Plotter, `hpgl` |
+| --- | --- |
+| ![The outlines of the DXF file](gallery/cyberpunk-butterfly00-dxf.png) | ![The pen strokes of the HPGL file](gallery/cyberpunk-butterfly00-hpgl.png) |
+
+- [The raster painting](https://github.com/aljazmc/gimp-scripts/blob/main/gallery/cyberpunk-butterfly00.png)
+  in gimp-scripts.
+- [The animated 3D scene](https://github.com/aljazmc/blender-scripts/blob/main/gallery/cyberpunk-butterfly00.gif)
+  in blender-scripts.
+
+The pictures draw the lines of `build/cyberpunk-butterfly00.dxf` and
+`build/cyberpunk-butterfly00.hpgl`, cropped to the page.
 
 ## Features
 
@@ -48,8 +64,19 @@ The PDF is written to `build/cyberpunk-butterfly00.pdf`.
 
 | Requirement | Notes |
 | --- | --- |
-| Inkscape 1.x | `inkscape` on the `PATH`, tested with 1.4; its exporters need NumPy, lxml, cssselect and Scour, which Debian and Ubuntu recommend with it |
-| Python 3 | with [Pillow](https://python-pillow.org/) for the `jpg`, `tiff` and `webp` outputs |
+| Inkscape 1.4 | `inkscape` on the `PATH`, tested with 1.4.0 (Debian 13) and 1.4.3 (Ubuntu 26.04); its exporters need NumPy, lxml, cssselect and Scour, which Debian and Ubuntu recommend with it |
+| Python 3 | with [Pillow](https://python-pillow.org/), which every export imports and `jpg`, `tiff` and `webp` are converted with |
+
+### With Docker
+
+The image [aljazmc/inkscape-debian](https://hub.docker.com/r/aljazmc/inkscape-debian)
+holds Inkscape, Pillow and what the exporters need. From the root of the
+repository:
+
+```sh
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" -w /repo \
+    aljazmc/inkscape-debian:1.4 ./project.sh cyberpunk-butterfly00 png
+```
 
 ## Usage
 
@@ -90,6 +117,8 @@ format and the first ten projects.
 - `tex` writes LaTeX drawing commands for PSTricks, `zip` the SVG with
   everything it links to, `tar` each layer as a separate SVG, `gpl` a GIMP
   palette of its colors and `dxf` its outlines for CAD.
+- `dxf` and `hpgl` keep the outlines only, without clipping, so the lines of the
+  grid run beyond the page.
 - `sif` (Synfig) drops the glow filters, which the Synfig exporter cannot
   read.
 
@@ -143,6 +172,44 @@ which keep its coordinates. The drawing above was exported with
 Themes such as `cyberpunk`, `steampunk`, `nature` and historical eras are
 work in progress and kept out of the repository by `.gitignore` until they
 are ready.
+
+## Troubleshooting
+
+**`ModuleNotFoundError: No module named 'PIL'`.** The `python3` on the `PATH` has
+no Pillow, which every format needs, as in a virtual environment without it. On
+Debian and Ubuntu install `python3-pil`, or run `pip install Pillow` inside the
+environment.
+
+**`ModuleNotFoundError: No module named 'numpy'` or `'lxml'`, then
+`Failed to save` and `FAILED: exporttar`, `exportxaml` or another.** Some of
+Inkscape's exporters are Python extensions with requirements of their own, which
+are missing when Inkscape was installed without its recommended packages. On
+Debian and Ubuntu install `python3-numpy`, `python3-lxml`, `python3-cssselect`
+and `python3-scour`, or use Docker.
+
+**`inkscape is required but was not found`.** Inkscape is not on the `PATH`. Use
+Docker if you can't install it.
+
+**`Skipping build/cyberpunk-butterfly00.png (already exists)`, and nothing is
+built.** Existing outputs are kept, with exit code 0, even after their scripts
+change. Clean the output first:
+
+```sh
+./project.sh cyberpunk-butterfly00 png clean
+./project.sh cyberpunk-butterfly00 png
+```
+
+**`ModuleNotFoundError: No module named 'fern'`.** The project's folder doesn't
+hold the module it is named after: `scripts/nature-fern/` needs `fern.py` with a
+function `fern()`.
+
+**The usage is printed instead of building.** The project or the format is
+misspelled. Name a project by its whole folder, `cyberpunk-butterfly00` rather
+than `butterfly00`.
+
+**A DXF or HPGL opens tiny, with lines far outside the page.** These formats have
+no clipping (see [Formats](#formats)). Zoom to the page, or trim the lines in
+your CAD program.
 
 ## Tests
 
