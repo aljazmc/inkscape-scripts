@@ -4,10 +4,12 @@ description: >
   extensions import, and Pillow, which jpg, tiff, webp and the tests need; fail
   when Inkscape is not of a supported series (see .github/check_inkscape.sh).
 
+# act runs the jobs in images that bring all of it, so nothing is installed there
 runs:
   using: composite
   steps:
     - name: Install Inkscape and Pillow
+      if: ${{ !env.ACT }}
       shell: bash
       run: |
         sudo apt-get update
