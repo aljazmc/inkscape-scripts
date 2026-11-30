@@ -82,6 +82,7 @@ docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" -w /repo \
 
 <!-- readme: skip -->
 ```sh
+./project.sh new <project>             # make a project from a template
 ./project.sh <project> <format>        # build one format
 ./project.sh <project> all             # build every format
 ./project.sh all <format>              # build every project
@@ -161,6 +162,11 @@ scripts/cyberpunk-butterfly00/
 The last part of the folder name is the module and function name, so it
 must be a valid Python name. A project needs nothing outside its folder.
 
+`./project.sh new example-shape00` starts a project: it makes
+`scripts/example-shape00/` with a minimal `shape00.py` that
+builds right away
+(a circle on a background, in two layers), to be changed into the real thing.
+
 `cyberpunk-butterfly00` is a 1920×1080 neon butterfly over a synthwave grid
 and a striped sun, drawn in Inkscape layers with gradients and Gaussian
 blur glow filters. It is the reference for the raster version in
@@ -228,6 +234,8 @@ projects and stand-ins for `python3` and `inkscape` (see
 
 - `tests/sh/test_project.sh` checks that `project.sh` rejects bad arguments
   with its usage and exit code 1.
+- `tests/sh/test_new.sh` checks that `project.sh new` makes a valid project and
+  rejects names that can't be one.
 - `tests/sh/test_formats.sh` checks that the formats of `project.sh`, the
   exporters in `scripts/` and this README agree: every format has an
   exporter that writes its own file, every exporter is listed, the Formats
