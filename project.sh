@@ -85,7 +85,7 @@ process() {
 clean() {
 
     find . -type d -name __pycache__ -prune -exec rm -rf {} +
-    rm -rf build svg
+    rm -rf build svg .cache .config .ruff_cache
 
 }
 
