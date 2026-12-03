@@ -24,3 +24,5 @@ scripts/viking-era*
 scripts/wild-west-era*
 scripts/world-war-I-era*
 scripts/world-war-II-era*
+.coverage
+.coverage.*

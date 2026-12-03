@@ -1,0 +1,10 @@
+# coverage of the scripts by the Python tests (see .github/coverage.sh). The
+# tests run the exports in a temporary copy of scripts/, as its working
+# directory: source and relative_files name its files as the ones here.
+[run]
+parallel = True
+source = scripts
+relative_files = True
+
+[report]
+skip_empty = True

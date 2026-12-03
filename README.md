@@ -289,6 +289,14 @@ the others need Inkscape and Pillow and are skipped without them (see
   `test_every_format_has_a_check` makes sure a new format can't go
   untested.
 
+`.github/coverage.sh` runs the Python tests under
+[coverage.py](https://coverage.readthedocs.io/), in the builds and exports
+they start too, and prints how much of `scripts/` they reach; CI puts the
+table in the summary of its `test-python` job. It needs `python3-coverage`
+(Debian) or `py3-coverage` (Alpine); `scripts/name_taken.py` and
+`scripts/template.py` count as missed, as only `tests/sh/test_new.sh` runs
+them.
+
 Lint the code with [ShellCheck](https://www.shellcheck.net/) and
 [Ruff](https://docs.astral.sh/ruff/):
 

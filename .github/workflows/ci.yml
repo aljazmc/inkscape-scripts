@@ -74,7 +74,9 @@ jobs:
           fetch-depth: 1
           show-progress: false
       - uses: ./.github/actions/setup-inkscape
-      - run: python3 -m unittest discover tests/py
+      - run: .github/install.sh python3-coverage py3-coverage
+      # the tests, with the coverage of scripts/ in the job summary
+      - run: .github/coverage.sh
 
   build:
     # builds every format of every project as a reader would
@@ -118,16 +120,6 @@ jobs:
       # the images have shellcheck and ruff, in the version of lint-ruff, but no
       # git; and the quick start clones the checkout, which root doesn't own
       - run: |
-          as_root=sudo
-          command -v doas > /dev/null && as_root=doas
-          if [ "$(id -u)" -eq 0 ]; then
-            as_root=
-            git_config_safe=yes
-          fi
-          if command -v apk > /dev/null; then
-            $as_root apk add --no-cache git
-          else
-            $as_root apt-get update && $as_root apt-get install -y --no-install-recommends git
-          fi
-          if [ -n "${git_config_safe:-}" ]; then git config --global --add safe.directory '*'; fi
+          .github/install.sh git git
+          if [ "$(id -u)" -eq 0 ]; then git config --global --add safe.directory '*'; fi
       - run: python3 tests/py/readme_commands.py
