@@ -1,10 +1,12 @@
 #!/bin/bash
 
 # Fail unless the inkscape on the PATH is of a supported series. Any patch
-# release of a series matches. The runner is ubuntu-latest, so this is what
-# notices when Ubuntu moves on to an Inkscape that was never tested:
+# release of a series matches. CI pins its Inkscape in an image, so this is
+# what notices when a raised image, or a local install, brings one that was
+# never tested:
 #
-#   1.4   Debian 13, and Ubuntu 26.04, ubuntu-latest
+#   1.4   Debian 13 (aljazmc/inkscape-debian, CI on GitHub), Alpine
+#         (aljazmc/inkscape-alpine, act) and Ubuntu 26.04
 #
 # After trying a new version, add it here.
 

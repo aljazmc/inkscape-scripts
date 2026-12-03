@@ -5,7 +5,7 @@ on:
   push:
   pull_request:
   schedule:
-    # every week too, as ubuntu-latest and its Inkscape change without a push
+    # every week too, as the runner and the actions change without a push
     - cron: "23 6 * * 1"
   workflow_dispatch:
 
@@ -13,26 +13,29 @@ permissions:
   contents: read
 
 
-# On GitHub every job runs on ubuntu-latest. act, on localhost, runs the jobs that
-# need Inkscape in aljazmc/inkscape-alpine or -debian and the others in
-# aljazmc/actions-alpine or -debian (see .actrc and .github/act.sh).
+# On GitHub every job runs on ubuntu-26.04, and the jobs that need Inkscape in
+# a container of aljazmc/inkscape-debian:1.4-20261130, pinned by digest, with
+# Inkscape 1.4.0 of Debian 13: raise it by hand, to a tag and digest on Docker
+# Hub. act, on localhost, runs the jobs that need Inkscape in
+# aljazmc/inkscape-alpine or -debian and the others in aljazmc/actions-alpine or
+# -debian (see .actrc and .github/act.sh), and no container.
 jobs:
   lint-shellcheck:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
           show-progress: false
-      # shellcheck comes with the ubuntu-latest runner
+      # shellcheck comes with the ubuntu-26.04 runner
       # and with aljazmc/actions-alpine and -debian for
       # self-hosted testing with act
       - run: shellcheck --version
       - run: shellcheck project.sh tests/sh/*.sh tests/sh/fake/* .github/*.sh
 
   lint-ruff:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -45,7 +48,7 @@ jobs:
           args: check --output-format=github
 
   test-bash:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -58,8 +61,12 @@ jobs:
           exit "$status"
 
   test-python:
-    # checks, renders and exports every project with the Inkscape of the runner
-    runs-on: ${{ github.actor == 'nektos/act' && 'inkscape' || 'ubuntu-latest' }}
+    # checks, renders and exports every project with the Inkscape of the image
+    runs-on: ${{ github.actor == 'nektos/act' && 'inkscape' || 'ubuntu-26.04' }}
+    container:
+      image: ${{ github.actor != 'nektos/act' && 'aljazmc/inkscape-debian:1.4-20261130@sha256:c5918ff61fbc910cd9c702f0ec6fe516fe1132f92a79637aaf050f4d0045cbe1' || '' }}
+      # the checkout belongs to the runner's user, whom root can write for
+      options: --user root
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -71,7 +78,11 @@ jobs:
 
   build:
     # builds every format of every project as a reader would
-    runs-on: ${{ github.actor == 'nektos/act' && 'inkscape' || 'ubuntu-latest' }}
+    runs-on: ${{ github.actor == 'nektos/act' && 'inkscape' || 'ubuntu-26.04' }}
+    container:
+      image: ${{ github.actor != 'nektos/act' && 'aljazmc/inkscape-debian:1.4-20261130@sha256:c5918ff61fbc910cd9c702f0ec6fe516fe1132f92a79637aaf050f4d0045cbe1' || '' }}
+      # the checkout belongs to the runner's user, whom root can write for
+      options: --user root
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -91,7 +102,11 @@ jobs:
   test-readme:
     # runs the commands of README.md as a reader would
     # (see tests/py/readme_commands.py)
-    runs-on: ${{ github.actor == 'nektos/act' && 'inkscape' || 'ubuntu-latest' }}
+    runs-on: ${{ github.actor == 'nektos/act' && 'inkscape' || 'ubuntu-26.04' }}
+    container:
+      image: ${{ github.actor != 'nektos/act' && 'aljazmc/inkscape-debian:1.4-20261130@sha256:c5918ff61fbc910cd9c702f0ec6fe516fe1132f92a79637aaf050f4d0045cbe1' || '' }}
+      # the checkout belongs to the runner's user, whom root can write for
+      options: --user root
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -100,12 +115,19 @@ jobs:
           fetch-depth: 0
           show-progress: false
       - uses: ./.github/actions/setup-inkscape
-      # shellcheck comes with the runner; ruff in the version of lint-ruff
-      - if: ${{ !env.ACT }}
-        run: pipx install ruff==0.17.6
-      # the images of act have ruff, but no git
-      - if: ${{ env.ACT }}
-        run: |
-          if command -v apk; then doas apk add --no-cache git; exit; fi
-          sudo apt-get update && sudo apt-get install -y --no-install-recommends git
+      # the images have shellcheck and ruff, in the version of lint-ruff, but no
+      # git; and the quick start clones the checkout, which root doesn't own
+      - run: |
+          as_root=sudo
+          command -v doas > /dev/null && as_root=doas
+          if [ "$(id -u)" -eq 0 ]; then
+            as_root=
+            git_config_safe=yes
+          fi
+          if command -v apk > /dev/null; then
+            $as_root apk add --no-cache git
+          else
+            $as_root apt-get update && $as_root apt-get install -y --no-install-recommends git
+          fi
+          if [ -n "${git_config_safe:-}" ]; then git config --global --add safe.directory '*'; fi
       - run: python3 tests/py/readme_commands.py

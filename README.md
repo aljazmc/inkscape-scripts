@@ -298,9 +298,11 @@ GitHub Actions runs the linters, the tests and a build of every format on every
 push and pull request, and once a week, see
 [.github/workflows/ci.yml](.github/workflows/ci.yml). Its `test-readme` job runs
 the commands of this README with `tests/py/readme_commands.py`: every `sh` block
-must succeed, except one after `<!-- readme: skip -->`. The jobs install the
-Inkscape of Ubuntu and check that it is a 1.4 release (see
-`.github/check_inkscape.sh`). Dependabot proposes updates of the actions every month.
+must succeed, except one after `<!-- readme: skip -->`. The jobs that need
+Inkscape run in a container of `aljazmc/inkscape-debian`, pinned by tag and
+digest, with Inkscape 1.4.0, and check that it is a 1.4 release (see
+`.github/check_inkscape.sh`). Dependabot proposes updates of the actions every
+month; the runner is pinned to `ubuntu-26.04`, and the images by hand.
 
 ### CI on localhost
 
@@ -316,8 +318,10 @@ gh act -j test-python     # one job
 
 The jobs that need Inkscape run in `aljazmc/inkscape-alpine` or
 `aljazmc/inkscape-debian`, the others in `aljazmc/actions-alpine` or
-`aljazmc/actions-debian` (see `.actrc`). act can't fall back to another image, so
-only `.github/act.sh` tries Debian. On GitHub every job runs on `ubuntu-latest`.
+`aljazmc/actions-debian` (see `.actrc`), pinned by tag and digest in `.actrc`
+and `.github/act.sh`: raise them there by hand. act can't fall back to another
+image, so only `.github/act.sh` tries Debian. On GitHub every job runs on
+`ubuntu-26.04`, and the actions are pinned by commit.
 
 ## License
 

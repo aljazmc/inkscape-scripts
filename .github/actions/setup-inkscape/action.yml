@@ -1,10 +1,11 @@
 name: Set up Inkscape
 description: >
-  Install the Inkscape of Ubuntu, the Python packages that its export
+  Install the Inkscape of Ubuntu, unless there is one, the Python packages that its export
   extensions import, and Pillow, which jpg, tiff, webp and the tests need; fail
   when Inkscape is not of a supported series (see .github/check_inkscape.sh).
 
-# act runs the jobs in images that bring all of it, so nothing is installed there
+# act runs the jobs in images that bring all of it, and CI on GitHub in
+# aljazmc/inkscape-debian: nothing is installed where inkscape is
 runs:
   using: composite
   steps:
@@ -12,6 +13,10 @@ runs:
       if: ${{ !env.ACT }}
       shell: bash
       run: |
+        if command -v inkscape > /dev/null; then
+          echo "Inkscape is installed: $(inkscape --version 2> /dev/null)"
+          exit 0
+        fi
         sudo apt-get update
         sudo apt-get install -y --no-install-recommends \
           inkscape python3-cssselect python3-lxml python3-numpy python3-pil python3-scour

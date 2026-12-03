@@ -1,7 +1,9 @@
 # Monthly pull requests that update the actions of the workflows and of
 # .github/actions/. They are pinned by commit, with the version in a comment
-# that Dependabot updates too. Ruff is pinned in ci.yml, which Dependabot
-# doesn't read: raise it by hand, in both places.
+# that Dependabot updates too. Ruff is pinned in the lint-ruff job of ci.yml,
+# which Dependabot doesn't read, and comes with the images of the Inkscape
+# jobs: raise them by hand, together. The runner is pinned to ubuntu-26.04,
+# and the images by tag and digest in ci.yml, .actrc and .github/act.sh.
 
 version: 2
 updates:
