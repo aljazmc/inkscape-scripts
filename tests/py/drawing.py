@@ -1,7 +1,7 @@
 """Helpers for the tests: the projects, their SVG documents and Inkscape.
 
-A project is built in its own Python process, as project.sh runs it, with its
-output directory in a temporary folder, so nothing is written into the
+A project is built in its own Python process (see build_project.py), as
+project.sh runs it, with its output directory in a temporary folder, so nothing is written into the
 repository. Not a test itself.
 """
 import functools
@@ -21,13 +21,7 @@ SVG = "http://www.w3.org/2000/svg"
 INKSCAPE_NS = "http://www.inkscape.org/namespaces/inkscape"
 XLINK = "http://www.w3.org/1999/xlink"
 
-BUILD = """
-import sys, tempfile
-sys.path.insert(0, sys.argv[1])
-from common import load_project
-document, _ = load_project(tempfile.mkdtemp())
-sys.stdout.write(document)
-"""
+BUILD_PROJECT = Path(__file__).resolve().parent / "build_project.py"
 
 
 def projects():
@@ -41,7 +35,7 @@ def projects():
 def build(project):
     """The project's SVG document, as a string, built afresh."""
     result = subprocess.run(
-        [sys.executable, "-c", BUILD, str(SCRIPTS)],
+        [sys.executable, str(BUILD_PROJECT)],
         capture_output=True, text=True, cwd=ROOT, check=False,
         env={**os.environ, "PROJECT": project, "PYTHONDONTWRITEBYTECODE": "1"},
     )
@@ -50,10 +44,42 @@ def build(project):
     return result.stdout
 
 
-@functools.cache
+def each_project(test):
+    """The projects, failing the test when there are none."""
+    found = projects()
+    test.assertTrue(found, "no projects")
+    return found
+
+
+def once(function):
+    """function(*args), once per test run: the tests that need the same
+    document or picture share it. One that failed fails again, unmade."""
+    made = {}
+
+    @functools.wraps(function)
+    def cached(*args):
+        if args not in made:
+            try:
+                made[args] = function(*args)
+            except (AssertionError, subprocess.CalledProcessError) as error:
+                made[args] = error
+        if isinstance(made[args], Exception):
+            raise made[args]
+        return made[args]
+
+    return cached
+
+
+@once
 def document(project):
     """The project's SVG document, built once per test run."""
     return build(project)
+
+
+@once
+def rendered(project, dpi):
+    """The project's picture, rendered by Inkscape once per test run."""
+    return render(document(project), dpi)
 
 
 def parse(text):

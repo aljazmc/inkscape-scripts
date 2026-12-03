@@ -9,9 +9,9 @@
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 failures=0
 
-# Make a sandbox and cd into it. The stand-in python3 writes each call, with
-# the PROJECT and PYTHONPATH it gets, to calls.log, and exits with
-# $PYTHON_EXIT (default 0).
+# Make a sandbox and cd into it. The stand-in python3 (fake/python3) writes
+# each call, with the PROJECT and PYTHONPATH it gets, to calls.log, and exits
+# with $PYTHON_EXIT (default 0).
 sandbox() {
 
     SANDBOX=$(mktemp -d)
@@ -25,13 +25,11 @@ sandbox() {
         touch "scripts/$project/${project##*-}.py"
     done
 
-    mkdir bin
-    cat > bin/python3 <<'EOF'
-#!/bin/bash
-echo "PROJECT=$PROJECT PYTHONPATH=$PYTHONPATH python3 $*" >> calls.log
-exit "${PYTHON_EXIT:-0}"
-EOF
-    printf '#!/bin/bash\nexit 0\n' > bin/inkscape
+    # what project.sh new runs
+    cp "$ROOT/scripts/name_taken.py" "$ROOT/scripts/template.py" scripts/
+
+    # the stand-ins for python3 and inkscape
+    cp -r "$ROOT/tests/sh/fake" bin
     chmod +x bin/*
     PATH="$SANDBOX/bin:$PATH"
     : > calls.log

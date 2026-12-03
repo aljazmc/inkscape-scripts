@@ -93,14 +93,7 @@ taken() {
 
     # needs python3; without it every name passes
     command -v python3 > /dev/null || return 1
-    python3 -I -c '
-import importlib.util, keyword, sys
-name = sys.argv[1]
-sys.path.append("scripts")
-spec = importlib.util.find_spec(name)
-# a folder without __init__.py has no origin and takes no name
-sys.exit(0 if keyword.iskeyword(name) or spec and spec.origin else 1)
-' "$1"
+    python3 -I scripts/name_taken.py "$1"
 
 }
 
@@ -143,50 +136,9 @@ new() {
 
     mkdir "$dir" || exit 1
 
-    cat << EOF > "$dir/$name.py"
-import xml.etree.ElementTree as ET
-
-SVG = "http://www.w3.org/2000/svg"
-INKSCAPE = "http://www.inkscape.org/namespaces/inkscape"
-
-WIDTH = 1920
-HEIGHT = 1080
-
-ET.register_namespace("", SVG)
-ET.register_namespace("inkscape", INKSCAPE)
-
-
-def element(parent, tag, **attributes):
-    """Attribute names use "_" for "-", e.g. stroke_width="2"."""
-    return ET.SubElement(parent, f"{{{SVG}}}{tag}",
-                         {key.replace("_", "-"): str(value)
-                          for key, value in attributes.items()})
-
-
-def add_layer(svg, name):
-    layer = element(svg, "g", id=name.lower().replace(" ", "-"))
-    layer.set(f"{{{INKSCAPE}}}groupmode", "layer")
-    layer.set(f"{{{INKSCAPE}}}label", name)
-    return layer
-
-
-def add_sky(svg):
-    element(add_layer(svg, "Sky"), "rect", x=0, y=0, width=WIDTH,
-            height=HEIGHT, fill="#14213d")
-
-
-def add_circle(svg):
-    element(add_layer(svg, "Circle"), "circle", cx=WIDTH // 2, cy=HEIGHT // 2,
-            r=300, fill="#fca311")
-
-
-def $name():
-    svg = ET.Element(f"{{{SVG}}}svg", width=str(WIDTH), height=str(HEIGHT),
-                     viewBox=f"0 0 {WIDTH} {HEIGHT}")
-    add_sky(svg)
-    add_circle(svg)
-    return ET.tostring(svg, encoding="unicode", xml_declaration=True)
-EOF
+    # the template is a module, scripts/template.py, whose function takes the
+    # project's name
+    sed "s/^def template():\$/def $name():/" scripts/template.py > "$dir/$name.py" || exit 1
 
     echo "Created $dir/$name.py"
     echo "Build it with: $0 $1 png"

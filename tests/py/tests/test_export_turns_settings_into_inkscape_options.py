@@ -1,19 +1,19 @@
-"""Tests for scripts/common.py, with Inkscape replaced by a stand-in.
-Run: python3 -m unittest discover tests/py"""
-import importlib
-import sys
+"""export() of scripts/common.py turns its settings into the options of
+Inkscape, with Inkscape replaced by a stand-in.
+
+Run: python3 -m unittest discover tests/py -p test_export_turns_settings_into_inkscape_options.py
+"""
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
-common = importlib.import_module("common")
+from load_common import common
 
 
-class ExportTest(unittest.TestCase):
+class ExportTurnsSettingsIntoInkscapeOptionsTest(unittest.TestCase):
 
-    def test_turns_settings_into_inkscape_options(self):
+    def test_export_turns_settings_into_inkscape_options(self):
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp, "drawing.pdf")
 
@@ -34,7 +34,3 @@ class ExportTest(unittest.TestCase):
             "--export-text-to-path",
         ])
         self.assertEqual(kwargs["input"], b"<svg/>")
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -1,0 +1,8 @@
+#!/bin/bash
+#
+# Stand-in for python3 in the sandbox of tests/sh/lib.sh: writes each call,
+# with the PROJECT and PYTHONPATH it gets, to calls.log, and exits with
+# $PYTHON_EXIT (default 0).
+
+echo "PROJECT=$PROJECT PYTHONPATH=$PYTHONPATH python3 $*" >> calls.log
+exit "${PYTHON_EXIT:-0}"

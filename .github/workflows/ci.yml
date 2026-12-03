@@ -29,7 +29,7 @@ jobs:
       # and with aljazmc/actions-alpine and -debian for
       # self-hosted testing with act
       - run: shellcheck --version
-      - run: shellcheck project.sh tests/sh/*.sh .github/*.sh
+      - run: shellcheck project.sh tests/sh/*.sh tests/sh/fake/* .github/*.sh
 
   lint-ruff:
     runs-on: ubuntu-latest

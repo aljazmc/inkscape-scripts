@@ -230,12 +230,13 @@ them writes outputs into the repository.
 
 The tests of `project.sh` run it in a temporary sandbox, with a few fake
 projects and stand-ins for `python3` and `inkscape` (see
-`tests/sh/lib.sh`), so they draw nothing and never touch `build/` or `svg/`:
+`tests/sh/lib.sh` and `tests/sh/fake/`), so they draw nothing and never touch `build/` or `svg/`:
 
 - `tests/sh/test_project.sh` checks that `project.sh` rejects bad arguments
   with its usage and exit code 1.
-- `tests/sh/test_new.sh` checks that `project.sh new` makes a valid project and
-  rejects names that can't be one.
+- `tests/sh/test_new.sh` checks that `project.sh new` makes a valid project
+  from `scripts/template.py` and rejects names that can't be one (see
+  `scripts/name_taken.py`).
 - `tests/sh/test_formats.sh` checks that the formats of `project.sh`, the
   exporters in `scripts/` and this README agree: every format has an
   exporter that writes its own file, every exporter is listed, the Formats
@@ -249,39 +250,47 @@ projects and stand-ins for `python3` and `inkscape` (see
   outputs, reports a failed export with exit code 1 and stops when
   `inkscape` or `python3` is missing.
 
-The Python tests build every project as `project.sh` does, in a separate
-Python process. `tests/py/test_common.py` and `tests/py/test_document.py`
-need only Python; the others need Inkscape and Pillow and are skipped
-without them (see `tests/py/drawing.py`):
+The Python tests run on plain Python, one test a file in `tests/py/tests/`,
+so a failure names the one thing that broke; run one with e.g.
+`python3 -m unittest discover tests/py -p test_ids_are_unique.py`. They build
+every project as `project.sh` does, in a separate Python process
+(`tests/py/build_project.py`), once per run; a project that fails to build
+fails on its own. The code they share lives next to them in `tests/py/`.
+The tests of `scripts/common.py` and of the SVG document need only Python;
+the others need Inkscape and Pillow and are skipped without them (see
+`tests/py/drawing.py`):
 
-- `tests/py/test_common.py` checks that `export()` turns its settings into
-  Inkscape's `--export-*` options, with a stand-in for Inkscape.
-- `tests/py/test_document.py` reads the SVG document without Inkscape: it is
-  sized in pixels with a matching `viewBox`, its ids are unique, every
-  `url(#...)` and `href` reaches an element (a broken one silently drops a
-  gradient, filter or clip), everything is drawn in labelled Inkscape
-  layers, colors are valid, there are no `nan` or `inf` numbers, and every
-  build gives the same document.
-- `tests/py/test_render.py` renders the drawing with Inkscape at a quarter
-  of its size and checks the pixels: the right size, the page covered,
-  neither black nor washed out, with contrast; that hiding any layer
-  visibly changes the picture (a layer that doesn't is covered or off the
-  page); and that the drawing in `gallery/` still matches the project.
-- `tests/py/test_exports.py` runs every export script on a temporary copy
-  of `scripts/` and checks each file by what is inside it: images at
-  1920×1080, a PDF 1.5 header, the EPS and PostScript bounding box in
-  points, SVG that parses (plain SVG without editor data, Inkscape SVG with
-  its layers), one SVG per layer in the `tar`, the ODF manifest of the
-  `odg`, the EMF and WMF signatures, complete DXF and HPGL, PSTricks,
-  POV-Ray and canvas code, and a GIMP palette with every color of the
-  drawing. Every format needs a check of its own, so a new format can't go
-  untested. It takes about 20 seconds a project.
+- `test_export_turns_settings_into_inkscape_options`: `export()` turns its
+  settings into Inkscape's `--export-*` options, with a stand-in for
+  Inkscape.
+- The SVG document, read without Inkscape (`document_checks.py`):
+  `test_document_is_an_svg_sized_in_pixels` (with a matching `viewBox`),
+  `test_ids_are_unique`, `test_references_resolve` (every `url(#...)` and
+  `href` reaches an element: a broken one silently drops a gradient, filter
+  or clip), `test_drawing_is_in_labelled_layers`, `test_colors_are_valid`,
+  `test_numbers_are_finite` (no `nan` or `inf`) and
+  `test_builds_the_same_document_every_time`.
+- The picture, rendered with Inkscape at a quarter of its size
+  (`picture.py`): `test_renders_at_its_size`, `test_covers_the_page`,
+  `test_is_exposed_and_has_contrast`, `test_every_layer_shows` (hiding any
+  layer visibly changes the picture: a layer that doesn't is covered or off
+  the page) and `test_the_gallery_is_up_to_date`.
+- The exports (`export_checks.py`): `test_exports_are_valid` runs every
+  export script on a temporary copy of `scripts/` and checks each file by
+  what is inside it: images at 1920×1080, a PDF 1.5 header, the EPS and
+  PostScript bounding box in points, SVG that parses (plain SVG without
+  editor data, Inkscape SVG with its layers), one SVG per layer in the
+  `tar`, the ODF manifest of the `odg`, the EMF and WMF signatures, complete
+  DXF and HPGL, PSTricks, POV-Ray and canvas code, and a GIMP palette with
+  every color of the drawing. It takes about 20 seconds a project.
+  `test_every_format_has_a_check` makes sure a new format can't go
+  untested.
 
 Lint the code with [ShellCheck](https://www.shellcheck.net/) and
 [Ruff](https://docs.astral.sh/ruff/):
 
 ```sh
-shellcheck project.sh tests/sh/*.sh .github/*.sh
+shellcheck project.sh tests/sh/*.sh tests/sh/fake/* .github/*.sh
 ruff check .
 ```
 
