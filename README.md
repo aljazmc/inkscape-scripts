@@ -179,6 +179,13 @@ Themes such as `cyberpunk`, `steampunk`, `nature` and historical eras are
 work in progress and kept out of the repository by `.gitignore` until they
 are ready.
 
+A neon map of the Municipality of Ptuj is drawn with the same layout in
+[threejs-landscapes](https://github.com/aljazmc/threejs-landscapes): its
+[packages/ptuj/inkscape-scripts](https://github.com/aljazmc/threejs-landscapes/tree/main/packages/ptuj/inkscape-scripts)
+turns OpenStreetMap and elevation data into the SVG of the
+[ptuj](https://github.com/aljazmc/threejs-landscapes/tree/main/packages/ptuj)
+package, [playable in the browser](https://aljazmc.github.io/ptuj-preview/).
+
 ## Troubleshooting
 
 **`ModuleNotFoundError: No module named 'PIL'`.** The `python3` on the `PATH` has
