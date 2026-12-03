@@ -111,15 +111,23 @@ jobs:
       options: --user root
     timeout-minutes: 30
     steps:
+      # the images have shellcheck and ruff, in the version of lint-ruff, but no
+      # git, without which actions/checkout downloads the files instead of a
+      # clone; the quick start clones the checkout, which root doesn't own
+      - name: Install git, before the checkout
+        run: |
+          if [ "$(id -u)" -eq 0 ]; then as_root=; elif command -v doas > /dev/null; then as_root=doas; else as_root=sudo; fi
+          if command -v apk > /dev/null; then
+            ${as_root:+"$as_root"} apk add --no-cache git
+          else
+            ${as_root:+"$as_root"} apt-get update
+            ${as_root:+"$as_root"} apt-get install -y --no-install-recommends git
+          fi
+          if [ "$(id -u)" -eq 0 ]; then git config --global --add safe.directory '*'; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # the quick start clones this checkout, history and all
           fetch-depth: 0
           show-progress: false
       - uses: ./.github/actions/setup-inkscape
-      # the images have shellcheck and ruff, in the version of lint-ruff, but no
-      # git; and the quick start clones the checkout, which root doesn't own
-      - run: |
-          .github/install.sh git git
-          if [ "$(id -u)" -eq 0 ]; then git config --global --add safe.directory '*'; fi
       - run: python3 tests/py/readme_commands.py
