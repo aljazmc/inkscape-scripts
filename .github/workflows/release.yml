@@ -1,0 +1,92 @@
+name: Release
+run-name: Release ${{ inputs.tag || github.ref_name }} by @${{ github.actor }}
+
+# Publish a release of a version tag with the Inkscape SVG, the PDF and the
+# PNG of every drawing, and a zip with all of its formats, built from the
+# tagged commit in aljazmc/inkscape-debian, pinned by tag and digest like the
+# jobs of ci.yml: raise them together. The notes list the Conventional
+# Commits since the version before (see .github/release_notes.sh). tag.yml
+# calls it for the tags it makes; a tag pushed by hand, e.g.
+# `git tag -a v1.0.0 -m "v1.0.0" && git push origin v1.0.0`, starts it too.
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_call:
+    inputs:
+      tag:
+        description: the version tag to release
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    container:
+      image: aljazmc/inkscape-debian:1.4-20261130@sha256:c5918ff61fbc910cd9c702f0ec6fe516fe1132f92a79637aaf050f4d0045cbe1
+      # the checkout belongs to the runner's user, whom root can write for
+      options: --user root
+    outputs:
+      inkscape: ${{ steps.version.outputs.inkscape }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+          fetch-depth: 1
+          show-progress: false
+      - uses: ./.github/actions/setup-inkscape
+      - id: version
+        name: Record the version of Inkscape
+        # "Inkscape 1.4 (e7c3feb100, 2024-10-09)"
+        run: echo "inkscape=$(inkscape --version 2> /dev/null | awk '/^Inkscape/ {print $2}')" >> "$GITHUB_OUTPUT"
+      - name: Build every format of every drawing
+        run: ./project.sh all all
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: drawings
+          path: |
+            build/
+            svg/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+          # the notes need the commits and the tag before this one
+          fetch-depth: 0
+          fetch-tags: true
+          show-progress: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: drawings
+      - name: Package the drawings
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          mkdir -p "release/drawings-$TAG"
+          cp -r build svg "release/drawings-$TAG/"
+          (cd release && zip -qr "drawings-$TAG.zip" "drawings-$TAG")
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+          INKSCAPE: ${{ needs.build.outputs.inkscape }}
+        run: |
+          # the commits since the last version by kind (see .github/release_notes.sh)
+          .github/release_notes.sh "$TAG" > "$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" --verify-tag --title "$TAG" \
+            --notes-file "$RUNNER_TEMP/notes.md" "release/drawings-$TAG.zip" \
+            svg/*.svg build/*.pdf build/*.png

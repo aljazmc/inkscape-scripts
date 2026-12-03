@@ -244,6 +244,9 @@ projects and stand-ins for `python3` and `inkscape` (see
 - `tests/sh/test_outputs.sh` checks the names of the outputs, as described
   under Usage, through the `clean` commands; the plain SVG of `gsvg` and the
   Inkscape SVG of `svg` share a name in different folders.
+- `tests/sh/test_next_version.sh` and `tests/sh/test_release_notes.sh`
+  check, in a throwaway git repository, the next version and the notes of a
+  release (see Releases).
 - `tests/sh/test_run.sh` checks that `project.sh` runs the right script
   with the project in `PROJECT` and `scripts/` first on the `PYTHONPATH`,
   for one project and for `all`, from any directory; that it skips existing
@@ -322,6 +325,28 @@ The jobs that need Inkscape run in `aljazmc/inkscape-alpine` or
 and `.github/act.sh`: raise them there by hand. act can't fall back to another
 image, so only `.github/act.sh` tries Debian. On GitHub every job runs on
 `ubuntu-26.04`, and the actions are pinned by commit.
+
+## Releases
+
+When CI passes on a push to `main`, [tag.yml](.github/workflows/tag.yml) tags
+the commit with the next version its
+[Conventional Commits](https://www.conventionalcommits.org/) ask for (see
+`.github/next_version.sh`), and
+[release.yml](.github/workflows/release.yml) publishes a release with the
+Inkscape SVG, the PDF and the PNG of every drawing, and a zip with all of its
+formats, built from that commit in the pinned `aljazmc/inkscape-debian`. Its
+notes list the commits since the version before by kind (breaking changes,
+features, fixes and other changes) and name the Inkscape that built the
+files (see `.github/release_notes.sh`):
+
+| Commits since the last version | Next version |
+| --- | --- |
+| `feat:` | minor |
+| `fix:`, `perf:` | patch |
+| `feat!:`, `BREAKING CHANGE:` | major, or minor before `v1.0.0` |
+| only `chore:`, `docs:`, `ci:`, `refactor:`, `test:`... | no release |
+
+The first version is `v0.1.0`.
 
 ## License
 
