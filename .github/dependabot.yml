@@ -3,7 +3,7 @@
 # that Dependabot updates too. Ruff is pinned in the lint-ruff job of ci.yml,
 # which Dependabot doesn't read, and comes with the images of the Inkscape
 # jobs: raise them by hand, together. The runner is pinned to ubuntu-26.04,
-# and the images by tag and digest in ci.yml, .actrc and .github/act.sh.
+# and the images by tag and digest in ci.yml and .actrc.
 
 version: 2
 updates:

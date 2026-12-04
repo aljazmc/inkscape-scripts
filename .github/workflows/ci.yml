@@ -17,8 +17,8 @@ permissions:
 # a container of aljazmc/inkscape-debian:1.4-20261130, pinned by digest, with
 # Inkscape 1.4.0 of Debian 13: raise it by hand, to a tag and digest on Docker
 # Hub. act, on localhost, runs the jobs that need Inkscape in
-# aljazmc/inkscape-alpine or -debian and the others in aljazmc/actions-alpine or
-# -debian (see .actrc and .github/act.sh), and no container.
+# aljazmc/inkscape-debian and the others in aljazmc/actions-debian (see .actrc),
+# and no container.
 jobs:
   lint-shellcheck:
     runs-on: ubuntu-26.04
@@ -29,7 +29,7 @@ jobs:
           fetch-depth: 1
           show-progress: false
       # shellcheck comes with the ubuntu-26.04 runner
-      # and with aljazmc/actions-alpine and -debian for
+      # and with aljazmc/actions-debian for
       # self-hosted testing with act
       - run: shellcheck --version
       - run: shellcheck project.sh tests/sh/*.sh tests/sh/fake/* .github/*.sh
@@ -74,7 +74,7 @@ jobs:
           fetch-depth: 1
           show-progress: false
       - uses: ./.github/actions/setup-inkscape
-      - run: .github/install.sh python3-coverage py3-coverage
+      - run: .github/install.sh python3-coverage
       # the tests, with the coverage of scripts/ in the job summary
       - run: .github/coverage.sh
 
@@ -116,13 +116,10 @@ jobs:
       # clone; the quick start clones the checkout, which root doesn't own
       - name: Install git, before the checkout
         run: |
-          if [ "$(id -u)" -eq 0 ]; then as_root=; elif command -v doas > /dev/null; then as_root=doas; else as_root=sudo; fi
-          if command -v apk > /dev/null; then
-            ${as_root:+"$as_root"} apk add --no-cache git
-          else
-            ${as_root:+"$as_root"} apt-get update
-            ${as_root:+"$as_root"} apt-get install -y --no-install-recommends git
-          fi
+          as_root=sudo
+          if [ "$(id -u)" -eq 0 ]; then as_root=; fi
+          ${as_root:+"$as_root"} apt-get update
+          ${as_root:+"$as_root"} apt-get install -y --no-install-recommends git
           if [ "$(id -u)" -eq 0 ]; then git config --global --add safe.directory '*'; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

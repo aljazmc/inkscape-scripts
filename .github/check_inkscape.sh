@@ -5,8 +5,8 @@
 # what notices when a raised image, or a local install, brings one that was
 # never tested:
 #
-#   1.4   Debian 13 (aljazmc/inkscape-debian, CI on GitHub), Alpine
-#         (aljazmc/inkscape-alpine, act) and Ubuntu 26.04
+#   1.4   Debian 13 (aljazmc/inkscape-debian, CI on GitHub and act), Alpine
+#         3.24 and Ubuntu 26.04
 #
 # After trying a new version, add it here.
 

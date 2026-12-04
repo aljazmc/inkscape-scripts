@@ -1,3 +1,4 @@
--P ubuntu-26.04=aljazmc/actions-alpine:3.24.4-20261130@sha256:dd7cbd2653f18a0cadc32138218ab3c6c84b1cb152ef6892e4f690d28bbba24b
--P inkscape=aljazmc/inkscape-alpine:1.4.2-20261130@sha256:dbcab81e1d58829b7c7d3da13bd58d89cc07140403d1c114b0d3bcbe3e45e753
+-P ubuntu-26.04=aljazmc/actions-debian:13.8-20261130@sha256:36baeabb09810cd38130966c32c70a68b5c9de875d93a24db38bbf57cd44f650
+-P inkscape=aljazmc/inkscape-debian:1.4-20261130@sha256:c5918ff61fbc910cd9c702f0ec6fe516fe1132f92a79637aaf050f4d0045cbe1
+
 -W .github/workflows/ci.yml

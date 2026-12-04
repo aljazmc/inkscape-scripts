@@ -2,8 +2,8 @@
 #
 # Run the Python tests under coverage, in the processes they start too (the
 # builds and the exports), and print how much of scripts/ they reach; in CI
-# also in the job summary. Needs coverage.py: python3-coverage on Debian,
-# py3-coverage on Alpine. See .coveragerc.
+# also in the job summary. Needs coverage.py,
+# python3-coverage of Debian. See .coveragerc.
 #
 # Run from anywhere: .github/coverage.sh
 

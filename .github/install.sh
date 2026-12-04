@@ -1,21 +1,11 @@
 #!/bin/bash
 #
-# Install a package in the image a CI job runs in: <debian package> with
-# apt-get, or <alpine package> with apk, as root or with sudo or doas.
+# Install Debian packages with apt-get, as root or with sudo, in the images of
+# CI (aljazmc/*-debian) and on the runner alike:
 #
-# .github/install.sh <debian package> <alpine package>
+# .github/install.sh <package>...
 
-debian=${1:?usage: install.sh <debian package> <alpine package>}
-alpine=${2:?usage: install.sh <debian package> <alpine package>}
-
+[ $# -gt 0 ] || { echo "usage: install.sh <package>..." >&2; exit 1; }
 as_root=()
-if [ "$(id -u)" -ne 0 ]; then
-    if command -v doas > /dev/null; then as_root=(doas); else as_root=(sudo); fi
-fi
-
-if command -v apk > /dev/null; then
-    "${as_root[@]}" apk add --no-cache "$alpine"
-else
-    "${as_root[@]}" apt-get update &&
-        "${as_root[@]}" apt-get install -y --no-install-recommends "$debian"
-fi
+[ "$(id -u)" -ne 0 ] && as_root=(sudo)
+"${as_root[@]}" apt-get update && "${as_root[@]}" apt-get install -y --no-install-recommends "$@"
