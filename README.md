@@ -227,8 +227,9 @@ your CAD program.
 ## Tests
 
 ```sh
-for test in tests/sh/test_*.sh; do bash "$test"; done   # project.sh
-python3 -m unittest discover tests/py                   # the scripts and the drawings
+for test in $(find tests/sh -name 'test_*.sh'); do bash "$test"; done   # project.sh
+python3 -m unittest discover tests/py   # the scripts and the drawings
+.github/test_per_fix.sh                 # every fix since 4 December 2026 has a test
 ```
 
 The tests are split by language: `tests/sh/` tests `project.sh` with bash,
@@ -254,6 +255,10 @@ projects and stand-ins for `python3` and `inkscape` (see
 - `tests/sh/test_next_version.sh` and `tests/sh/test_release_notes.sh`
   check, in a throwaway git repository, the next version and the notes of a
   release (see Releases).
+- `tests/sh/github/test_per_fix/` checks `.github/test_per_fix.sh`, which CI
+  runs: every `fix:` commit since 4 December 2026 changes a file under
+  `tests/`, the test that failed before the fix. One test a file, in a
+  throwaway git repository (`tests/sh/helpers/history.sh`).
 - `tests/sh/test_run.sh` checks that `project.sh` runs the right script
   with the project in `PROJECT` and `scripts/` first on the `PYTHONPATH`,
   for one project and for `all`, from any directory; that it skips existing
@@ -308,7 +313,8 @@ Lint the code with [ShellCheck](https://www.shellcheck.net/) and
 [Ruff](https://docs.astral.sh/ruff/):
 
 ```sh
-shellcheck project.sh tests/sh/*.sh tests/sh/fake/* .github/*.sh
+shellcheck project.sh tests/sh/fake/* .github/*.sh
+find tests/sh -name '*.sh' -print0 | xargs -0 shellcheck -x
 ruff check .
 ```
 
