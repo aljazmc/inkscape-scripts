@@ -1,3 +1,4 @@
+import os
 import xml.etree.ElementTree as ET
 
 SVG = "http://www.w3.org/2000/svg"
@@ -229,3 +230,24 @@ def butterfly00():
     add_wings(svg)
     add_body(svg)
     return ET.tostring(svg, encoding="unicode", xml_declaration=True)
+
+
+# --- output ----------------------------------------------------------------
+
+def load_project(target):
+    """Build the SVG document and return it with the output path (without
+    extension) of this project inside the root-level target directory,
+    named after the project folder; the exporters and savesvg.py call it."""
+    document = butterfly00()
+
+    project_dir = os.path.dirname(os.path.abspath(__file__))
+    root_dir = os.path.dirname(os.path.dirname(project_dir))
+    target_dir = os.path.join(root_dir, target)
+    os.makedirs(target_dir, exist_ok=True)
+
+    return document, os.path.join(target_dir, os.path.basename(project_dir))
+
+
+# python3 scripts/<project>/<name>.py writes the SVG document to stdout
+if __name__ == "__main__":
+    print(butterfly00())

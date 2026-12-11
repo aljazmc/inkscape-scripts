@@ -80,9 +80,7 @@ docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" -w /repo \
 
 ## Usage
 
-<!-- readme: skip -->
 ```sh
-./project.sh new <project>             # make a project from a template
 ./project.sh <project> <format>        # build one format
 ./project.sh <project> all             # build every format
 ./project.sh all <format>              # build every project
@@ -127,45 +125,40 @@ format and the first ten projects.
 
 ```
 project.sh ──> python3 scripts/export<format>.py
-                                    │
+                                    │ runs the project's script
                                     ▼
-                             scripts/common.py
-                                    │ load_project()
-                                    ▼
-          scripts/<project>/<name>.py: <name>() -> SVG string
+   scripts/<project>/<name>.py: load_project() -> SVG string
                                     │ export()
                                     ▼
              inkscape --pipe --export-filename=build/<project>.<format>
 ```
 
 - `project.sh` checks the arguments and runs `scripts/export<format>.py`
-  (or `scripts/savesvg.py`) with `PROJECT=<project>` and
-  `PYTHONPATH=scripts`.
-- `scripts/common.py` imports the project and calls its function, then
-  pipes the SVG into Inkscape with the `--export-*` options of the format.
-  Inkscape exits with 0 even when an export fails, so it checks that the
-  file was written.
-- Each `scripts/export<format>.py` sets the options and, where several
-  extensions write the same file type, the output extension for one format.
+  (or `scripts/savesvg.py`) with `PROJECT=<project>`.
+- Each `scripts/export<format>.py` runs the project's script and calls its
+  `load_project()`, which builds the SVG and returns it with the output
+  path. Its own `export()` then pipes the SVG into Inkscape with the
+  `--export-*` options of the format and, where several extensions write
+  the same file type, the output extension. Inkscape exits with 0 even when
+  an export fails, so `export()` checks that the file was written.
+- Every script stands on its own: the exporters share no module, and a
+  project's script holds its whole drawing.
 
 ## Projects
 
-A project is a folder `scripts/<theme>-<name>/` holding `<name>.py` with a
-function `<name>()` that returns an SVG document as a string, built with
-Python's `xml.etree.ElementTree`:
+A project is a folder `scripts/<theme>-<name>/` holding one self-contained
+script, `<name>.py`. Its function `<name>()` returns an SVG document as a
+string, built with Python's `xml.etree.ElementTree`, and its
+`load_project()` hands it to the exporters with the output path.
+`python3 scripts/<theme>-<name>/<name>.py` prints the SVG:
 
 ```
 scripts/cyberpunk-butterfly00/
 └── butterfly00.py   # butterfly00() returns the SVG document
 ```
 
-The last part of the folder name is the module and function name, so it
-must be a valid Python name. A project needs nothing outside its folder.
-
-`./project.sh new example-shape00` starts a project: it makes
-`scripts/example-shape00/` with a minimal `shape00.py` that
-builds right away
-(a circle on a background, in two layers), to be changed into the real thing.
+The last part of the folder name is the script's name. A project needs
+nothing outside its folder.
 
 `cyberpunk-butterfly00` is a 1920×1080 neon butterfly over a synthwave grid
 and a striped sun, drawn in Inkscape layers with gradients and Gaussian
@@ -212,9 +205,8 @@ change. Clean the output first:
 ./project.sh cyberpunk-butterfly00 png
 ```
 
-**`ModuleNotFoundError: No module named 'fern'`.** The project's folder doesn't
-hold the module it is named after: `scripts/nature-fern/` needs `fern.py` with a
-function `fern()`.
+**`project not found: .../scripts/nature-fern`.** The project's folder doesn't
+hold the script it is named after: `scripts/nature-fern/` needs `fern.py`.
 
 **The usage is printed instead of building.** The project or the format is
 misspelled. Name a project by its whole folder, `cyberpunk-butterfly00` rather
@@ -224,105 +216,19 @@ than `butterfly00`.
 no clipping (see [Formats](#formats)). Zoom to the page, or trim the lines in
 your CAD program.
 
-## Tests
-
-```sh
-for test in $(find tests/sh -name 'test_*.sh'); do bash "$test"; done   # project.sh
-python3 -m unittest discover tests/py   # the scripts and the drawings
-.github/test_per_fix.sh                 # every fix since 4 December 2026 has a test
-```
-
-The tests are split by language: `tests/sh/` tests `project.sh` with bash,
-`tests/py/` tests the Python scripts and the drawings they build. None of
-them writes outputs into the repository.
-
-The tests of `project.sh` run it in a temporary sandbox, with a few fake
-projects and stand-ins for `python3` and `inkscape` (see
-`tests/sh/lib.sh` and `tests/sh/fake/`), so they draw nothing and never touch `build/` or `svg/`:
-
-- `tests/sh/test_project.sh` checks that `project.sh` rejects bad arguments
-  with its usage and exit code 1.
-- `tests/sh/test_new.sh` checks that `project.sh new` makes a valid project
-  from `scripts/template.py` and rejects names that can't be one (see
-  `scripts/name_taken.py`).
-- `tests/sh/test_formats.sh` checks that the formats of `project.sh`, the
-  exporters in `scripts/` and this README agree: every format has an
-  exporter that writes its own file, every exporter is listed, the Formats
-  table names every format, and the count of formats is right.
-- `tests/sh/test_outputs.sh` checks the names of the outputs, as described
-  under Usage, through the `clean` commands; the plain SVG of `gsvg` and the
-  Inkscape SVG of `svg` share a name in different folders.
-- `tests/sh/test_next_version.sh` and `tests/sh/test_release_notes.sh`
-  check, in a throwaway git repository, the next version and the notes of a
-  release (see Releases).
-- `tests/sh/github/test_per_fix/` checks `.github/test_per_fix.sh`, which CI
-  runs: every `fix:` commit since 4 December 2026 changes a file under
-  `tests/`, the test that failed before the fix. One test a file, in a
-  throwaway git repository (`tests/sh/helpers/history.sh`).
-- `tests/sh/test_run.sh` checks that `project.sh` runs the right script
-  with the project in `PROJECT` and `scripts/` first on the `PYTHONPATH`,
-  for one project and for `all`, from any directory; that it skips existing
-  outputs, reports a failed export with exit code 1 and stops when
-  `inkscape` or `python3` is missing.
-
-The Python tests run on plain Python, one test a file in `tests/py/tests/`,
-so a failure names the one thing that broke; run one with e.g.
-`python3 -m unittest discover tests/py -p test_ids_are_unique.py`. They build
-every project as `project.sh` does, in a separate Python process
-(`tests/py/build_project.py`), once per run; a project that fails to build
-fails on its own. The code they share lives next to them in `tests/py/`.
-The tests of `scripts/common.py` and of the SVG document need only Python;
-the others need Inkscape and Pillow and are skipped without them (see
-`tests/py/drawing.py`):
-
-- `test_export_turns_settings_into_inkscape_options`: `export()` turns its
-  settings into Inkscape's `--export-*` options, with a stand-in for
-  Inkscape.
-- The SVG document, read without Inkscape (`document_checks.py`):
-  `test_document_is_an_svg_sized_in_pixels` (with a matching `viewBox`),
-  `test_ids_are_unique`, `test_references_resolve` (every `url(#...)` and
-  `href` reaches an element: a broken one silently drops a gradient, filter
-  or clip), `test_drawing_is_in_labelled_layers`, `test_colors_are_valid`,
-  `test_numbers_are_finite` (no `nan` or `inf`) and
-  `test_builds_the_same_document_every_time`.
-- The picture, rendered with Inkscape at a quarter of its size
-  (`picture.py`): `test_renders_at_its_size`, `test_covers_the_page`,
-  `test_is_exposed_and_has_contrast`, `test_every_layer_shows` (hiding any
-  layer visibly changes the picture: a layer that doesn't is covered or off
-  the page) and `test_the_gallery_is_up_to_date`.
-- The exports (`export_checks.py`): `test_exports_are_valid` runs every
-  export script on a temporary copy of `scripts/` and checks each file by
-  what is inside it: images at 1920×1080, a PDF 1.5 header, the EPS and
-  PostScript bounding box in points, SVG that parses (plain SVG without
-  editor data, Inkscape SVG with its layers), one SVG per layer in the
-  `tar`, the ODF manifest of the `odg`, the EMF and WMF signatures, complete
-  DXF and HPGL, PSTricks, POV-Ray and canvas code, and a GIMP palette with
-  every color of the drawing. It takes about 20 seconds a project.
-  `test_every_format_has_a_check` makes sure a new format can't go
-  untested.
-
-`.github/coverage.sh` runs the Python tests under
-[coverage.py](https://coverage.readthedocs.io/), in the builds and exports
-they start too, and prints how much of `scripts/` they reach; CI puts the
-table in the summary of its `test-python` job. It needs `python3-coverage`
-(Debian); `scripts/name_taken.py` and
-`scripts/template.py` count as missed, as only `tests/sh/test_new.sh` runs
-them.
+## Lint
 
 Lint the code with [ShellCheck](https://www.shellcheck.net/) and
 [Ruff](https://docs.astral.sh/ruff/):
 
 ```sh
-shellcheck project.sh tests/sh/fake/* .github/*.sh
-find tests/sh -name '*.sh' -print0 | xargs -0 shellcheck -x
+shellcheck project.sh .github/*.sh
 ruff check .
 ```
 
-GitHub Actions runs the linters, the tests and a build of every format on every
-push and pull request, and once a week, see
-[.github/workflows/ci.yml](.github/workflows/ci.yml). Its `test-readme` job runs
-the commands of this README with `tests/py/readme_commands.py`: every `sh` block
-must succeed, except one after `<!-- readme: skip -->`. The jobs that need
+GitHub Actions runs the linters and a build of every format on every push and
+pull request, and once a week, see
+[.github/workflows/ci.yml](.github/workflows/ci.yml). The jobs that need
 Inkscape run in a container of `aljazmc/inkscape-debian`, pinned by tag and
 digest, with Inkscape 1.4.0, and check that it is a 1.4 release (see
 `.github/check_inkscape.sh`). Dependabot proposes updates of the actions every
@@ -333,10 +239,9 @@ month; the runner is pinned to `ubuntu-26.04`, and the images by hand.
 [act](https://github.com/nektos/act) runs the same jobs on localhost, e.g. as the
 `gh act` extension of the GitHub CLI:
 
-<!-- readme: skip -->
 ```sh
 gh act                    # every job
-gh act -j test-python     # one job
+gh act -j build           # one job
 ```
 
 The jobs that need Inkscape run in `aljazmc/inkscape-debian`, the others in

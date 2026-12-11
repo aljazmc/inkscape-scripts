@@ -1,6 +1,5 @@
 # Ruff's defaults, minus the style rules these scripts break on purpose
-# scripts/ and the helpers of the tests are first-party
-src = ["scripts", "tests/py"]
+src = ["scripts"]
 
 [lint]
 ignore = [
@@ -8,8 +7,4 @@ ignore = [
     "ISC004",  # long text in lists is split over lines without parentheses
     "RUF059",  # unpacking names every part, even the ones not used
 ]
-
-[lint.isort]
-# modules that projects import from their own folder or from scripts/
-known-first-party = ["common"]
 
