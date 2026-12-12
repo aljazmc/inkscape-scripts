@@ -2,52 +2,20 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Inkscape 1.4](https://img.shields.io/badge/Inkscape-1.4-000000?logo=inkscape&logoColor=white)](https://inkscape.org/)
-[![Python 3](https://img.shields.io/badge/Python-3-3776ab?logo=python&logoColor=white)](https://www.python.org/)
-[![SVG](https://img.shields.io/badge/SVG-ElementTree-ffb13b?logo=svg&logoColor=white)](https://docs.python.org/3/library/xml.etree.elementtree.html)
-[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
-[![ShellCheck](https://img.shields.io/badge/ShellCheck-checked-4eaa25?logo=gnubash&logoColor=white)](https://www.shellcheck.net/)
-[![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-fe5196?logo=conventionalcommits&logoColor=white)](https://www.conventionalcommits.org/)
+[![Outputs](https://img.shields.io/badge/outputs-24-0a7bbb)](#formats)
+[![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-fe5196?logo=conventionalcommits&logoColor=white)](CONTRIBUTING.md#commits)
 
-Vector drawings written as code. Python scripts draw SVG documents with the
-standard library, and a shell script exports them with Inkscape to PNG,
-PDF, EPS, plain SVG, CAD, office, LaTeX and more, 24 formats in all.
+**Vector drawings, written as code.** Python draws an SVG with nothing but its
+standard library, and one command has Inkscape export it to any of 24 formats,
+for print, the web, office programs, CAD and pen plotters.
 
-![cyberpunk-butterfly00: a neon butterfly over a synthwave grid and a striped sun](gallery/cyberpunk-butterfly00.svg)
+![A neon butterfly over a synthwave grid and a striped sun](gallery/cyberpunk-butterfly00.svg)
 
-## Gallery
+The same drawing for CAD and for a pen plotter:
 
-The same drawing for CAD and for a pen plotter, and its siblings:
-
-| CAD outlines, `dxf` | Plotter, `hpgl` |
+| CAD outlines, `dxf` | Pen strokes, `hpgl` |
 | --- | --- |
 | ![The outlines of the DXF file](gallery/cyberpunk-butterfly00-dxf.png) | ![The pen strokes of the HPGL file](gallery/cyberpunk-butterfly00-hpgl.png) |
-
-- [The raster painting](https://github.com/aljazmc/gimp-scripts/blob/main/gallery/cyberpunk-butterfly00.png)
-  in gimp-scripts.
-- [The animated 3D scene](https://github.com/aljazmc/blender-scripts/blob/main/gallery/cyberpunk-butterfly00.gif)
-  in blender-scripts.
-
-The pictures draw the lines of `build/cyberpunk-butterfly00.dxf` and
-`build/cyberpunk-butterfly00.hpgl`, cropped to the page.
-
-## Features
-
-- **Drawings from code.** A project returns an SVG document built with
-  Python's `xml.etree.ElementTree`, with Inkscape layers, gradients and
-  glow filters.
-- **24 outputs.** Raster images, print formats, plain and compressed SVG,
-  DXF for CAD, HPGL for plotters, LaTeX drawing commands, office and
-  animation formats, a GIMP palette and Inkscape SVG to keep editing.
-- **Honest about failures.** Inkscape exits with 0 even when an export
-  fails, so the scripts check that the file was written.
-- **Workarounds built in.** Where Inkscape's own exporter fails from the
-  command line, as for `jpg`, `tiff` and `webp`, the scripts render a PNG
-  and convert it with Pillow.
-- **The reference drawing.** The butterfly here is redrawn as a raster
-  painting in [gimp-scripts](https://github.com/aljazmc/gimp-scripts) and
-  as an animated 3D scene in
-  [blender-scripts](https://github.com/aljazmc/blender-scripts), with the
-  same coordinates.
 
 ## Quick start
 
@@ -57,186 +25,87 @@ cd inkscape-scripts
 ./project.sh cyberpunk-butterfly00 pdf
 ```
 
-The PDF is written to `build/cyberpunk-butterfly00.pdf`.
+The drawing is now in `build/cyberpunk-butterfly00.pdf`.
 
 ## Requirements
 
-| Requirement | Notes |
+| You need | Notes |
 | --- | --- |
-| Inkscape 1.4 | `inkscape` on the `PATH`, tested with 1.4.0 (Debian 13) and 1.4.3 (Ubuntu 26.04); its exporters need NumPy, lxml, cssselect and Scour, which Debian and Ubuntu recommend with it |
-| Python 3 | with [Pillow](https://python-pillow.org/), which every export imports and `jpg`, `tiff` and `webp` are converted with |
+| Inkscape 1.4 | `inkscape` on the `PATH`, with the packages your distribution recommends with it: some exporters need NumPy, lxml, cssselect and Scour. Tested with 1.4.0 and 1.4.3. |
+| Python 3 with Pillow | Every exporter imports it. On Debian and Ubuntu, `python3-pil`. |
 
-### With Docker
-
-The image [aljazmc/inkscape-debian](https://hub.docker.com/r/aljazmc/inkscape-debian)
-holds Inkscape, Pillow and what the exporters need. From the root of the
-repository:
+**Or only Docker.** The image
+[aljazmc/inkscape-debian](https://hub.docker.com/r/aljazmc/inkscape-debian) has
+everything:
 
 ```sh
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" -w /repo \
-    aljazmc/inkscape-debian:1.4 ./project.sh cyberpunk-butterfly00 png
+    aljazmc/inkscape-debian:1.4 ./project.sh cyberpunk-butterfly00 pdf
 ```
 
 ## Usage
 
-```sh
-./project.sh <project> <format>        # build one format
-./project.sh <project> all             # build every format
-./project.sh all <format>              # build every project
-./project.sh <project> <format> clean  # remove one output
-./project.sh <project> clean           # remove all outputs of a project
-./project.sh clean                     # remove build/ and svg/
-```
+| Command | What it does |
+| --- | --- |
+| `./project.sh <project> <format>` | builds one format |
+| `./project.sh <project> all` | builds every format |
+| `./project.sh all <format>` | builds every project |
+| `./project.sh <project> [<format>] clean` | removes the outputs of a project, or one of them |
+| `./project.sh clean` | removes `build/` and `svg/` |
 
-Outputs go to `build/<project>.<format>`, `gsvg` (plain SVG) to
-`build/<project>.svg` and `svg` (Inkscape SVG) to `svg/<project>.svg`.
-Existing outputs are skipped, so clean them to rebuild. The script can be
-run from any directory. Without arguments, it prints the usage with every
-format and the first ten projects.
+> [!IMPORTANT]
+> Existing outputs are skipped. After you change a script, clean its output
+> before you build it again.
 
 ### Formats
 
-| Kind | Formats |
-| --- | --- |
-| Images | `png` `jpg` `tiff` `webp` |
-| Print | `pdf` `eps` `ps` |
-| SVG | `svg` `gsvg` `svgz` `zip` `tar` |
-| Office and web | `odg` `emf` `wmf` `xaml` `fxg` `html` |
-| CAD, plotters and code | `dxf` `hpgl` `tex` `pov` |
-| Animation and palettes | `sif` `gpl` |
-
-- `svg` saves Inkscape SVG, to open and edit the drawing in Inkscape;
-  `gsvg` saves plain SVG for browsers and other programs, and `svgz` a
-  compressed Inkscape SVG.
-- `png` renders at 96 dpi, so a 1920×1080 drawing stays 1920×1080.
-  Inkscape's own `jpg`, `tiff` and `webp` outputs fail from the command
-  line, so these render a PNG and convert it with Pillow.
-- `pdf`, `eps` and `ps` convert text to paths, so they need no fonts.
-- `tex` writes LaTeX drawing commands for PSTricks, `zip` the SVG with
-  everything it links to, `tar` each layer as a separate SVG, `gpl` a GIMP
-  palette of its colors and `dxf` its outlines for CAD.
-- `dxf` and `hpgl` keep the outlines only, without clipping, so the lines of the
-  grid run beyond the page.
-- `sif` (Synfig) drops the glow filters, which the Synfig exporter cannot
-  read.
+| Kind | Formats | Good to know |
+| --- | --- | --- |
+| SVG | `svg` `gsvg` `svgz` `zip` `tar` | `svg` is Inkscape's own, in `svg/`, to keep editing. `gsvg` is plain SVG for browsers, saved as `build/<project>.svg`. `tar` has one SVG per layer. |
+| Images | `png` `jpg` `tiff` `webp` | Rendered at 96 dpi, so a 1920×1080 drawing stays 1920×1080. |
+| Print | `pdf` `eps` `ps` | Text becomes paths, so no fonts are needed. |
+| CAD and plotters | `dxf` `hpgl` | Outlines only. Nothing is clipped, so the grid runs beyond the page. |
+| Office and web | `odg` `emf` `wmf` `xaml` `fxg` `html` | |
+| Code | `tex` `pov` | `tex` holds PSTricks commands for LaTeX. |
+| Other | `sif` `gpl` | `sif` is for Synfig, without the glow. `gpl` is a GIMP palette of the colours. |
 
 ## How it works
 
 ```
-project.sh ──> python3 scripts/export<format>.py
-                                    │ runs the project's script
-                                    ▼
-   scripts/<project>/<name>.py: load_project() -> SVG string
-                                    │ export()
-                                    ▼
-             inkscape --pipe --export-filename=build/<project>.<format>
+project.sh ──> scripts/export<format>.py ──> scripts/<project>/<name>.py
+               pipes the SVG into Inkscape   load_project() draws the SVG
 ```
 
-- `project.sh` checks the arguments and runs `scripts/export<format>.py`
-  (or `scripts/savesvg.py`) with `PROJECT=<project>`.
-- Each `scripts/export<format>.py` runs the project's script and calls its
-  `load_project()`, which builds the SVG and returns it with the output
-  path. Its own `export()` then pipes the SVG into Inkscape with the
-  `--export-*` options of the format and, where several extensions write
-  the same file type, the output extension. Inkscape exits with 0 even when
-  an export fails, so `export()` checks that the file was written.
-- Every script stands on its own: the exporters share no module, and a
-  project's script holds its whole drawing.
+`project.sh` runs the exporter of the format. The exporter runs the project's
+script, which returns the SVG, and pipes it into Inkscape. Every script stands
+on its own and imports nothing from another one.
 
-## Projects
+Two of Inkscape's habits are handled for you: it exits with 0 even when an
+export fails, so the exporters check that the file was written, and it can't
+write `jpg`, `tiff` and `webp` from the command line, so Pillow converts them
+from a PNG.
 
-A project is a folder `scripts/<theme>-<name>/` holding one self-contained
-script, `<name>.py`. Its function `<name>()` returns an SVG document as a
-string, built with Python's `xml.etree.ElementTree`, and its
-`load_project()` hands it to the exporters with the output path.
-`python3 scripts/<theme>-<name>/<name>.py` prints the SVG:
+To draw something of your own, see
+[Adding a project](CONTRIBUTING.md#adding-a-project).
 
-```
-scripts/cyberpunk-butterfly00/
-└── butterfly00.py   # butterfly00() returns the SVG document
-```
-
-The last part of the folder name is the script's name. A project needs
-nothing outside its folder.
-
-`cyberpunk-butterfly00` is a 1920×1080 neon butterfly over a synthwave grid
-and a striped sun, drawn in Inkscape layers with gradients and Gaussian
-blur glow filters. It is the reference for the raster version in
-[gimp-scripts](https://github.com/aljazmc/gimp-scripts) and the animated 3D
-version in [blender-scripts](https://github.com/aljazmc/blender-scripts),
-which keep its coordinates. The drawing above was exported with
-`./project.sh cyberpunk-butterfly00 gsvg`.
-
-Themes such as `cyberpunk`, `steampunk`, `nature` and historical eras are
-work in progress and kept out of the repository by `.gitignore` until they
-are ready.
-
-A neon map of the Municipality of Ptuj is drawn with the same layout in
-[threejs-landscapes](https://github.com/aljazmc/threejs-landscapes): its
-[packages/ptuj/inkscape-scripts](https://github.com/aljazmc/threejs-landscapes/tree/main/packages/ptuj/inkscape-scripts)
-turns OpenStreetMap and elevation data into the SVG of the
-[ptuj](https://github.com/aljazmc/threejs-landscapes/tree/main/packages/ptuj)
-package, [playable in the browser](https://aljazmc.github.io/ptuj-preview/).
+The same butterfly, with the same coordinates, is also a raster painting in
+[gimp-scripts](https://github.com/aljazmc/gimp-scripts) and an animated 3D scene
+in [blender-scripts](https://github.com/aljazmc/blender-scripts).
 
 ## Troubleshooting
 
-**`ModuleNotFoundError: No module named 'PIL'`.** The `python3` on the `PATH` has
-no Pillow, which every format needs, as in a virtual environment without it. On
-Debian and Ubuntu install `python3-pil`, or run `pip install Pillow` inside the
-environment.
-
-**`ModuleNotFoundError: No module named 'numpy'` or `'lxml'`, then
-`Failed to save` and `FAILED: exporttar`, `exportxaml` or another.** Some of
-Inkscape's exporters are Python extensions with requirements of their own, which
-are missing when Inkscape was installed without its recommended packages. On
-Debian and Ubuntu install `python3-numpy`, `python3-lxml`, `python3-cssselect`
-and `python3-scour`, or use Docker.
-
-**`inkscape is required but was not found`.** Inkscape is not on the `PATH`. Use
-Docker if you can't install it.
-
-**`Skipping build/cyberpunk-butterfly00.png (already exists)`, and nothing is
-built.** Existing outputs are kept, with exit code 0, even after their scripts
-change. Clean the output first:
-
-```sh
-./project.sh cyberpunk-butterfly00 png clean
-./project.sh cyberpunk-butterfly00 png
-```
-
-**`project not found: .../scripts/nature-fern`.** The project's folder doesn't
-hold the script it is named after: `scripts/nature-fern/` needs `fern.py`.
-
-**The usage is printed instead of building.** The project or the format is
-misspelled. Name a project by its whole folder, `cyberpunk-butterfly00` rather
-than `butterfly00`.
-
-**A DXF or HPGL opens tiny, with lines far outside the page.** These formats have
-no clipping (see [Formats](#formats)). Zoom to the page, or trim the lines in
-your CAD program.
-
-## Lint
-
-Lint the code with [ShellCheck](https://www.shellcheck.net/) and
-[Ruff](https://docs.astral.sh/ruff/):
-
-```sh
-shellcheck project.sh
-ruff check .
-```
+| What you see | What to do |
+| --- | --- |
+| `No module named 'PIL'` | Install `python3-pil`, or `pip install Pillow` in your virtual environment. |
+| `No module named 'numpy'` or `'lxml'`, then `FAILED:` | Inkscape was installed without its recommended packages. Install `python3-numpy`, `python3-lxml`, `python3-cssselect` and `python3-scour`. |
+| `Skipping build/… (already exists)` | Clean the output first: `./project.sh <project> <format> clean`. |
+| `project not found: …/scripts/nature-fern` | The script must be named after the last part of its folder: `fern.py`. |
+| The usage, instead of a build | The project or the format is misspelled. Give the whole name, `cyberpunk-butterfly00`. |
+| A DXF or HPGL opens tiny | Its lines run far beyond the page. Zoom to the page, or trim them in your CAD program. |
 
 ## License
 
-The scripts are licensed under the [MIT License](LICENSE). The files in
-`gallery/` were made with them and are under the same license.
-
-The scripts drive software that is not part of this repository and has
-licenses of its own:
-
-- [Inkscape](https://inkscape.org/about/license/) is free software under
-  the GNU General Public License, version 2 or later, with some parts under
-  version 3 or later. The scripts only run Inkscape as a separate program.
-  Whatever you draw or export with Inkscape is yours, and the GPL does not
-  apply to it.
-- [Pillow](https://github.com/python-pillow/Pillow/blob/main/LICENSE) is
-  licensed under the MIT-CMU (HPND) license.
+The scripts and the files in `gallery/` are under the [MIT License](LICENSE).
+[Inkscape](https://inkscape.org/about/license/) (GNU GPL) and
+[Pillow](https://github.com/python-pillow/Pillow/blob/main/LICENSE) (MIT-CMU) are
+not part of this repository. What you draw with Inkscape is yours.
