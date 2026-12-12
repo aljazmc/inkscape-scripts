@@ -1,6 +1,5 @@
 # inkscape-scripts
 
-[![CI](https://github.com/aljazmc/inkscape-scripts/actions/workflows/ci.yml/badge.svg)](https://github.com/aljazmc/inkscape-scripts/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Inkscape 1.4](https://img.shields.io/badge/Inkscape-1.4-000000?logo=inkscape&logoColor=white)](https://inkscape.org/)
 [![Python 3](https://img.shields.io/badge/Python-3-3776ab?logo=python&logoColor=white)](https://www.python.org/)
@@ -222,55 +221,9 @@ Lint the code with [ShellCheck](https://www.shellcheck.net/) and
 [Ruff](https://docs.astral.sh/ruff/):
 
 ```sh
-shellcheck project.sh .github/*.sh
+shellcheck project.sh
 ruff check .
 ```
-
-GitHub Actions runs the linters and a build of every format on every push and
-pull request, and once a week, see
-[.github/workflows/ci.yml](.github/workflows/ci.yml). The jobs that need
-Inkscape run in a container of `aljazmc/inkscape-debian`, pinned by tag and
-digest, with Inkscape 1.4.0, and check that it is a 1.4 release (see
-`.github/check_inkscape.sh`). Dependabot proposes updates of the actions every
-month; the runner is pinned to `ubuntu-26.04`, and the images by hand.
-
-### CI on localhost
-
-[act](https://github.com/nektos/act) runs the same jobs on localhost, e.g. as the
-`gh act` extension of the GitHub CLI:
-
-```sh
-gh act                    # every job
-gh act -j build           # one job
-```
-
-The jobs that need Inkscape run in `aljazmc/inkscape-debian`, the others in
-`aljazmc/actions-debian`, pinned by tag and digest in `.actrc`
-(`aljazmc/inkscape-debian:1.4-20261130` and `aljazmc/actions-debian:13.8-20261130`): raise them there by hand,
-to a tag and digest on Docker Hub. On GitHub every job runs on `ubuntu-26.04`,
-and the actions are pinned by commit.
-
-## Releases
-
-When CI passes on a push to `main`, [tag.yml](.github/workflows/tag.yml) tags
-the commit with the next version its
-[Conventional Commits](https://www.conventionalcommits.org/) ask for (see
-`.github/next_version.sh`), and
-[release.yml](.github/workflows/release.yml) publishes a release with the
-Inkscape SVG, the PDF and the PNG of every drawing, and a zip with all of its
-formats, built from that commit in the pinned `aljazmc/inkscape-debian`. Its
-notes list the commits since the version before by kind (breaking changes,
-features, fixes and other changes) and name the Inkscape that built the
-files (see `.github/release_notes.sh`):
-
-| Commits since the last version | Next version |
-| --- | --- |
-| `feat:` | minor |
-| `fix:`, `perf:` | patch |
-| `feat!:`, `BREAKING CHANGE:` | major, or minor before `v1.0.0` |
-| only `chore:`, `docs:`, `ci:`, `refactor:`, `test:`... | no release |
-
-The first version is `v0.1.0`.
 
 ## License
 
