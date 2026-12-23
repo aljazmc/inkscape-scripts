@@ -60,6 +60,7 @@ docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" -w /repo \
 | `./project.sh <project> all` | Builds every format of a project. |
 | `./project.sh all <format>` | Builds one format of every project. |
 | `./project.sh <project> [<format>] clean` | Removes all outputs of a project, or only the given format. |
+| `./project.sh <project> test` | Tests a project: the universal tests and its own tests. `all` tests every project. |
 | `./project.sh clean [-n]` | Removes `build/`, `svg/`, the caches and Python's bytecode; `-n` only lists them. |
 
 Without a project, `clean` removes only files that git ignores and does not
@@ -82,6 +83,19 @@ directory and prints nothing unless something fails. Your own scripts in
 | Office and web | `odg` `emf` `wmf` `xaml` `fxg` `html` | |
 | Code | `tex` `pov` | `tex` contains PSTricks commands for LaTeX. |
 | Other | `sif` `gpl` | `sif` is for Synfig, without the glow effect. `gpl` is a GIMP palette of the drawing's colours. |
+
+## Tests
+
+`scripts/test.py` builds a project, its SVG document, parsed, and runs two
+levels of tests on it: the universal tests of `tests/`, which every project
+passes, and the project's own tests of `scripts/<project>/tests/`. A test is a
+function `test_<what>(svg, project_dir)` in a file `test_<what>.py`. `tests/`
+is not a project.
+
+```sh
+./project.sh cyberpunk-butterfly00 test
+./project.sh all test
+```
 
 ## How it works
 

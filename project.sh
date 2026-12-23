@@ -68,6 +68,17 @@ remove() {
 
 }
 
+## test_project <project>: the universal tests of tests/ and the project's own
+## tests of scripts/<project>/tests/, run by scripts/test.py
+test_project() {
+
+    PROJECT="$1" python3 scripts/test.py || {
+        echo "FAILED: test for $1" >&2
+        status=1
+    }
+
+}
+
 process() {
 
     local format formats=("$2")
@@ -158,6 +169,7 @@ usage() {
     echo "You should use: $0 clean [-n]" >&2
     echo "            or: $0 {all|<project>} {all|svg|${FORMATS[*]}}" >&2
     echo "            or: $0 {all|<project>} clean" >&2
+    echo "            or: $0 {all|<project>} test" >&2
     echo "            or: $0 {all|<project>} {svg|${FORMATS[*]}} clean" >&2
     echo "Projects: $(projects | head | paste -sd'\n')" >&2
     exit 1
@@ -183,6 +195,9 @@ if [ $# -eq 2 ] && [ "$2" = "clean" ]; then
 elif [ $# -eq 3 ] && [ "$3" = "clean" ]; then
     format="$2"
     action="remove"
+elif [ $# -eq 2 ] && [ "$2" = "test" ]; then
+    format="all"
+    action="test"
 elif [ $# -eq 2 ]; then
     format="$2"
     action="run"
@@ -200,10 +215,14 @@ else
     usage
 fi
 
-[ "$action" = "run" ] && { require inkscape; require python3; }
+[ "$action" != "remove" ] && { require inkscape; require python3; }
 
 for project in "${targets[@]}"; do
-    process "$project" "$format" "$action"
+    if [ "$action" = "test" ]; then
+        test_project "$project"
+    else
+        process "$project" "$format" "$action"
+    fi
 done
 
 exit "$status"

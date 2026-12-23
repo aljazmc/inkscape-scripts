@@ -25,6 +25,7 @@ about something, and say what it is: we will sort it out together.
    ./project.sh cyberpunk-butterfly00 pdf clean
    ./project.sh cyberpunk-butterfly00 pdf
 
+   ./project.sh cyberpunk-butterfly00 test
    shellcheck project.sh
    ruff check .
    ```
